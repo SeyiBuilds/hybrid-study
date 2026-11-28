@@ -6,6 +6,8 @@ Open a lecture PDF and get summaries, questions answered, quizzes, timed exams a
 
 **Try it:** https://fir-ai-hackathon-9162d.web.app (desktop Chrome 148 or newer for on-device AI; other browsers use the cloud). No PDF to hand? Press **Try a sample lecture**: five pages on moments and equilibrium, written for the app, with formulas, a beam diagram, worked examples and practice questions.
 
+![The Hybrid Study library: open your lecture notes, kept on this laptop](docs/screenshots/library.png)
+
 Built for the [#BuildHybridAI 2026 hackathon](https://firebasehybridaihackathon.devpost.com/). Progress, problems and decisions, day by day: [BUILD_LOG.md](BUILD_LOG.md).
 
 ## Why
