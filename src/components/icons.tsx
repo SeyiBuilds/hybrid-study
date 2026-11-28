@@ -27,6 +27,20 @@ export const icons = {
       <path d="M7.5 3.5v13M11 8l2 2-2 2" />
     </>,
   ),
+  /** Open a file from the computer. */
+  upload: draw(
+    <>
+      <path d="M10 12.5V3.5M6.5 7 10 3.5 13.5 7" />
+      <path d="M3.5 12v3.5a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V12" />
+    </>,
+  ),
+  /** A page of notes. */
+  document: draw(
+    <>
+      <path d="M5 2.5h6.5l3.5 3.5v11.5H5z" />
+      <path d="M11.5 2.5V6H15M7.5 10h5M7.5 13h5" />
+    </>,
+  ),
   timer: draw(
     <>
       <circle cx="10" cy="11" r="6" />

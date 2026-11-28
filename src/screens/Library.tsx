@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
+import { icons } from '../components/icons'
 import { ImportError, importPdf, type ImportProgress } from '../lib/importPdf'
 import { deleteDocument, listDocuments, type DocumentSummary } from '../lib/library'
 import { fileSize, plural, timeAgo } from '../lib/format'
@@ -8,6 +9,10 @@ type ImportState =
   | { kind: 'idle' }
   | { kind: 'working'; fileName: string; progress: ImportProgress }
   | { kind: 'failed'; message: string }
+
+/** Sample lecture notes written for Hybrid Study (public/samples), free to use. */
+const SAMPLE_URL = '/samples/moments-and-equilibrium-sample.pdf'
+const SAMPLE_FILE_NAME = 'Moments and Equilibrium (sample).pdf'
 
 function progressText(progress: ImportProgress): string {
   switch (progress.stage) {
@@ -110,6 +115,19 @@ export function Library() {
     }
   }
 
+  // A short lecture written for the app, so anyone can try it without a PDF of their own.
+  const openSample = async () => {
+    if (importState.kind === 'working') return
+    try {
+      const response = await fetch(SAMPLE_URL)
+      if (!response.ok) throw new Error(String(response.status))
+      const blob = await response.blob()
+      await open(new File([blob], SAMPLE_FILE_NAME, { type: 'application/pdf' }))
+    } catch {
+      setImportState({ kind: 'failed', message: "The sample lecture couldn't be downloaded. Check the connection and try again." })
+    }
+  }
+
   const onDragEnter = (event: DragEvent) => {
     if (!event.dataTransfer.types.includes('Files')) return
     dragDepth.current += 1
@@ -146,6 +164,27 @@ export function Library() {
           Your PDFs stay on this laptop. Study them one page at a time, with AI that runs on the device when it can and in
           the cloud only when it must.
         </p>
+        <div className="mt-8 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            disabled={working}
+            className="inline-flex h-11 items-center gap-2 rounded-full bg-ink pl-5 pr-6 text-[0.95rem] font-[660] text-sheet transition-opacity hover:opacity-90 disabled:opacity-40"
+          >
+            {icons.upload}
+            Choose a lecture PDF
+          </button>
+          <button
+            type="button"
+            onClick={() => void openSample()}
+            disabled={working}
+            title="Five pages on moments and equilibrium, written for Hybrid Study"
+            className="inline-flex h-11 items-center gap-2 rounded-full border border-rule bg-sheet/70 pl-5 pr-6 text-[0.95rem] font-[620] text-ink transition-colors hover:bg-sheet disabled:opacity-40"
+          >
+            {icons.document}
+            Try a sample lecture
+          </button>
+        </div>
       </section>
 
       <section

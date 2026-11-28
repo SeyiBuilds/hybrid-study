@@ -30,8 +30,9 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Fonts as woff2 only (what Chrome uses); the PDF engine's worker is an .mjs file.
-        globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2,webmanifest}'],
+        // Fonts as woff2 only (what Chrome uses); the PDF engine's worker is an .mjs file;
+        // the sample lecture is kept too, so it opens offline.
+        globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2,webmanifest,pdf}'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
