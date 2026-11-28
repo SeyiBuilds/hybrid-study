@@ -2,6 +2,22 @@
 
 What was built each day, what broke, and what we changed and why. Newest day first.
 
+## Sat 28 Nov 2026
+
+### Built
+- **README rewritten for judges and new contributors:** why the app exists, the router's inputs and its decision order, an architecture diagram (Mermaid), how Firebase AI Logic is used (explicit modes per request, a model pair per output format, structured output on both sides, streaming for timing, fail-over, App Check), the features grouped by reading, studying, exams and offline, setup, deploy and a note that all code was written during the hackathon.
+- **Devpost description drafted** (inspiration, what it does, how it's built, challenges, what's next). It is kept out of the repository because it is pasted into Devpost.
+
+### What broke
+- Nothing new.
+
+### What we changed and why
+- **The README leads with the problem and the routing rules** rather than a feature list, because the router is the idea: the same app behaves differently on a fast laptop with good Wi-Fi and a slow laptop on a nearly empty data bundle.
+
+### Still open
+- Demo video (under 3 minutes, public on YouTube), then the Devpost submission.
+- Seyi to test the live site in his own Chrome: on-device answers, the Wi-Fi-off queue and an exam.
+
 ## Fri 27 Nov 2026
 
 ### Built
