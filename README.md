@@ -4,7 +4,7 @@
 
 Open a lecture PDF and get summaries, questions answered, quizzes, timed exams and diagrams from AI that **runs on your laptop when it can and in the cloud when it must**. Before every request, a router weighs the connection, how hard the task is and how fast your laptop is, then sends it to Gemini Nano in Chrome or to Gemini in the cloud through [Firebase AI Logic](https://firebase.google.com/docs/ai-logic/hybrid-on-device-inference), and tells you where it ran, how long it took and how much data it used.
 
-**Try it:** https://fir-ai-hackathon-9162d.web.app (desktop Chrome 148 or newer for on-device AI; other browsers use the cloud).
+**Try it:** https://fir-ai-hackathon-9162d.web.app (desktop Chrome 148 or newer for on-device AI; other browsers use the cloud). No PDF to hand? Press **Try a sample lecture**: five pages on moments and equilibrium, written for the app, with formulas, a beam diagram, worked examples and practice questions.
 
 Built for the [#BuildHybridAI 2026 hackathon](https://firebasehybridaihackathon.devpost.com/). Progress, problems and decisions, day by day: [BUILD_LOG.md](BUILD_LOG.md).
 

@@ -7,11 +7,14 @@ What was built each day, what broke, and what we changed and why. Newest day fir
 ### Built
 - **README rewritten for judges and new contributors:** why the app exists, the router's inputs and its decision order, an architecture diagram (Mermaid), how Firebase AI Logic is used (explicit modes per request, a model pair per output format, structured output on both sides, streaming for timing, fail-over, App Check), the features grouped by reading, studying, exams and offline, setup, deploy and a note that all code was written during the hackathon.
 - **Devpost description drafted** (inspiration, what it does, how it's built, challenges, what's next). It is kept out of the repository because it is pasted into Devpost.
+- **"Try a sample lecture".** A button beside "Choose a lecture PDF" opens a five-page lecture on moments and equilibrium, written for the app (no copyright issues), so judges can try everything without a PDF of their own. It has formulas, a beam diagram, worked examples, exam tips and practice questions, and it is saved for offline use.
+- **GitHub About section:** the live link and topic tags.
 
 ### What broke
 - Nothing new.
 
 ### What we changed and why
+- **The sample is a real PDF, printed from HTML with Chrome,** so it exercises the same path as a student's file: pdf.js extraction, running header and page number removal (checked), formulas read intact (Σ, √, ², α), the page list and the reader.
 - **The README leads with the problem and the routing rules** rather than a feature list, because the router is the idea: the same app behaves differently on a fast laptop with good Wi-Fi and a slow laptop on a nearly empty data bundle.
 
 ### Still open
