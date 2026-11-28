@@ -9,6 +9,7 @@ What was built each day, what broke, and what we changed and why. Newest day fir
 - **Devpost description drafted** (inspiration, what it does, how it's built, challenges, what's next). It is kept out of the repository because it is pasted into Devpost.
 - **"Try a sample lecture".** A button beside "Choose a lecture PDF" opens a five-page lecture on moments and equilibrium, written for the app (no copyright issues), so judges can try everything without a PDF of their own. It has formulas, a beam diagram, worked examples, exam tips and practice questions, and it is saved for offline use.
 - **GitHub About section:** the live link and topic tags.
+- **The page and the study sheet share the space equally,** with the page list open or folded (the sheet never narrower than 26rem on a laptop screen). Seyi wanted the sheet as wide as the page when the list is folded, not a fixed narrower column.
 
 ### What broke
 - Nothing new.
