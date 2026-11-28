@@ -1,41 +1,109 @@
 # Hybrid Study
 
-A study companion for students with patchy, expensive internet. Open a lecture PDF and get summaries, quizzes and explanations from AI that **runs on your laptop when it can and in the cloud when it must**. A router picks where each request runs, based on the network, how hard the task is and how fast your device is, so the app keeps working offline and only spends data when it's worth it.
+**A study companion that keeps working when the internet doesn't, and only spends your data when it's worth it.**
+
+Open a lecture PDF and get summaries, questions answered, quizzes, timed exams and diagrams from AI that **runs on your laptop when it can and in the cloud when it must**. Before every request, a router weighs the connection, how hard the task is and how fast your laptop is, then sends it to Gemini Nano in Chrome or to Gemini in the cloud through [Firebase AI Logic](https://firebase.google.com/docs/ai-logic/hybrid-on-device-inference), and tells you where it ran, how long it took and how much data it used.
 
 **Try it:** https://fir-ai-hackathon-9162d.web.app (desktop Chrome 148 or newer for on-device AI; other browsers use the cloud).
 
-Built for the [#BuildHybridAI 2026 hackathon](https://firebasehybridaihackathon.devpost.com/) with [Firebase AI Logic](https://firebase.google.com/docs/ai-logic/hybrid-on-device-inference) hybrid inference (Gemini Nano in Chrome + Gemini in the cloud).
+Built for the [#BuildHybridAI 2026 hackathon](https://firebasehybridaihackathon.devpost.com/). Progress, problems and decisions, day by day: [BUILD_LOG.md](BUILD_LOG.md).
 
-> **Status:** in active development. Working now: open a lecture PDF, highlight and take notes on it, then summarise, question and quiz yourself on any page, with a router that picks the device or the cloud for each request, a running count of the data saved, and an offline queue that answers hard questions when the connection comes back. Saving progress with Firestore and tuning the router with Remote Config are next. See [BUILD_LOG.md](BUILD_LOG.md) for progress.
+## Why
 
-## Features
+AI study tools assume fast, cheap, always-on internet. Many students, including in Nigeria where this was built, don't have that:
 
-- **PDF reader.** Open or drop a PDF and read it page by page. Running headers, footers and page numbers are stripped from the text the AI reads, and paragraphs, headings, lists and contents entries are rebuilt. Pages that are scanned images are flagged.
-- **Comfortable reading.** One bar at the foot of the page turns pages, zooms from 75% to 250% (or press + and -) and enlarges the page to fill the screen. The page list folds away to a thin rail from the icon in its corner. Pages are drawn at extra density so small print and formulas stay sharp.
-- **Highlight on the page.** Select words on the PDF itself and mark them with a yellow, green or pink highlighter. Click a highlight to recolour it, add a note, ask about it or remove it.
-- **A study sheet for every page.** A ruled sheet beside the page with four tabs: Summary, Ask, Quiz and Notes (your own notes in "blue biro" and the page's highlights with their notes). Summaries can be edited into your own words. A tab shows a dot while something behind it is working or waiting.
-- **Formulas that read like a textbook.** Formulas and calculation steps go on their own lines under the point they belong to, typeset with KaTeX (fractions, powers, subscripts, Greek letters). Symbols that PDFs store in old encodings, which usually show as empty boxes, are repaired when the text is read.
-- **Summarise a page.** 3 to 5 bullets, shown whole when ready. Every answer carries a badge with where it ran, how long it took and roughly how much data it used, for example "This laptop · 6.1 s · no data used".
-- **Quiz me.** 5, 10 or 15 multiple-choice questions from the page, easy, medium, hard or mixed. Choose your answers, then the sheet marks them like a script: a green tick or red cross in the margin, the right answer in green, a circled score and a short explanation for each question. Quizzes and scores are saved on the device.
-- **Exam mode.** A timed exam on a whole lecture note or a page range: 20, 40 or 60 questions, multiple choice with an optional written (theory) section, a chosen difficulty and time limit. Add a past-paper PDF and the new questions follow its style and difficulty without copying it. The notes close, a timer runs, answers save as you go, and the paper is handed in when time is up. Multiple choice is marked on the device; written answers are marked by the AI against a model answer. Results show the grade (A to F), a tick or cross per question, the correct answer, tips for missed questions, and "Explain this more" for a fuller explanation.
-- **Ask about this page.** Type a question, or ask about highlighted words. Answers are kept on the sheet.
-- **Explain this.** Select words on the page and press Explain for a plain-words breakdown.
-- **Diagrams.** Ask for a diagram, or tick "Add a diagram", and the answer comes with a labelled drawing (forces on a beam, a flowchart, a circuit). Drawings are made in the cloud and shown as a plain image, so nothing in them can run.
-- **Offline queue.** A hard question asked offline is marked "Queued" and goes to the cloud by itself the moment the connection returns (or press "Answer on this laptop now"). The same happens to any request that can't run offline because the on-device model isn't available, or because you chose Cloud. The queue is saved on the device, so it survives a reload, and the top bar shows how many items are waiting.
-- **Connected but no internet.** If Wi-Fi is up but the cloud can't be reached (no data left, a router without a connection), the app treats it as offline: the top bar says "No internet", the laptop answers what it can, and hard questions join the queue. Every 15 seconds it quietly checks the cloud's address (the same Google host it already uses), and sends the queue as soon as the internet is back, since the browser doesn't announce that.
-- **Run AI on: Auto, This laptop or Cloud.** Auto lets the router decide per request from the connection (offline, slow or solid), how hard the task is, the browser's data saver and whether the on-device model is ready. Simple tasks stay on the laptop, and hard questions use the cloud when the connection allows. The sheet says where a request will run, why and what it will cost before you press the button, and "How it decides" lists recent decisions with their reasons.
-- **Data-saved counter.** Every answer made on the laptop adds what the same request would have cost in the cloud to a running total in the top bar. Connection details shows the full count, cloud data used included.
-- **Knows this laptop's speed.** A short speed check runs once in the background. On a slow laptop, Auto sends everyday tasks to the cloud while the connection is good (choose "This laptop" to keep them local). The model is also loaded into memory when the app opens, so the first request doesn't wait for it.
-- **Kept on your device.** Documents, highlights, notes, summaries and answers are stored in the browser (IndexedDB), work offline and remember the page you were on. Nothing is uploaded when you open a file.
-- **Connection details.** Opened from the status indicator in the top bar: sends the same question to Gemini Nano in Chrome and to Gemini in the cloud, showing where each answer ran and how long it took.
+- **Data is expensive,** so every cloud AI question costs money.
+- **Connections drop.** Power cuts, a router that dies, a data bundle that runs out, and the AI tool dies mid-study.
+- **On-device AI alone is free and works offline,** but the small model struggles with hard questions, long exams and diagrams.
+
+Students end up choosing between reliable but expensive, and free but weak. Hybrid Study does both, deciding per request.
+
+## How it decides where to run
+
+Every request goes through one router (`src/ai/router.ts`). It looks at:
+
+- **The connection:** offline, slow or solid, from `navigator.onLine` and `navigator.connection` (type, speed, latency, data saver). Because "online" only means connected to *a* network, a cloud request that fails to reach Google marks the internet as down until a quiet check every 15 seconds gets through.
+- **How hard the task is:** page summaries and page quizzes are simple. Questions are judged from their wording: cross-page ("across all the chapters"), multi-step ("explain why", "calculate", "compare"), asking for a diagram, or long. Writing and marking exams are hard.
+- **How fast this laptop is:** a one-off speed check through Firebase AI Logic when the app first opens.
+- **The student's choice:** *Run AI on* Auto, This laptop (the data saver) or Cloud.
+
+Then, in order:
+
+1. The student chose *This laptop* or *Cloud* → that. (Cloud while offline waits in the queue.)
+2. No on-device model on this machine → the cloud. Offline → the queue.
+3. Offline, or connected but no internet → this laptop. A hard question waits in the offline queue and goes to the cloud by itself when the internet is back.
+4. The browser's data saver is on → this laptop.
+5. Hard task and a good connection → the cloud.
+6. Simple task and a fast enough laptop → this laptop.
+7. Otherwise → the cloud if the connection is usable, this laptop if not.
+
+Each decision carries a short reason ("hard question + good connection", "offline"), listed under *How it decides*. Before you press a button, the sheet says where the request will run and roughly what it will cost; afterwards, the answer's badge says what happened, for example **This laptop · 6.1 s · no data used** or **Cloud · 2.4 s · ~6 KB used**. A counter in the top bar adds up the data saved by answering on the laptop.
+
+## Architecture
+
+```mermaid
+flowchart TB
+  subgraph Laptop["Student's laptop · Chrome"]
+    direction TB
+    UI["Reader · study sheet · exam mode<br/>(React)"]
+    Signals["Connection · internet reachable · task difficulty<br/>laptop speed · data saver · Run AI on"]
+    Router{{"Router<br/>src/ai/router.ts"}}
+    Queue[("Offline queue<br/>sent when the internet is back")]
+    Client["Firebase AI Logic SDK · src/ai/client.ts<br/>one model pinned ONLY_ON_DEVICE, one ONLY_IN_CLOUD,<br/>per output format: text, quiz, written questions, marking"]
+    Nano["Gemini Nano<br/>Chrome Prompt API"]
+    Store[("IndexedDB<br/>PDFs, notes, highlights, answers, quizzes, exams")]
+    Shell["Service worker<br/>app shell, fonts, PDF engine, formula fonts"]
+  end
+  subgraph Google["Firebase / Google Cloud"]
+    AppCheck["App Check<br/>reCAPTCHA Enterprise"]
+    Gemini["Gemini<br/>Gemini Developer API"]
+    Hosting["Firebase Hosting"]
+  end
+  UI --> Router
+  Signals --> Router
+  Router -->|hard task while offline| Queue
+  Queue -->|internet back| Router
+  Router -->|explicit mode for this request| Client
+  Client -->|on device| Nano
+  Client -->|in cloud| AppCheck
+  AppCheck --> Gemini
+  UI --- Store
+  Hosting -.->|first visit| Shell
+```
 
 ## How Firebase AI Logic is used
 
-- `src/ai/client.ts` creates two Firebase AI Logic models with the Gemini Developer API backend: one pinned to `InferenceMode.ONLY_ON_DEVICE` (Gemini Nano through Chrome's Prompt API) and one pinned to `InferenceMode.ONLY_IN_CLOUD`. Requests use `generateContentStream` (for time-to-first-token), answers are shown whole, and `response.inferenceSource` confirms where each one ran. On-device requests run one at a time.
-- `src/ai/router.ts` is the single entry point for generation. It decides per request which model to use (or follows the student's "Run AI on" choice) and returns a short reason string. Inputs come from `navigator.connection` (`src/lib/network.ts`), question difficulty (`src/ai/difficulty.ts`) and on-device availability; thresholds live in `src/ai/routerConfig.ts`.
-- Cross-page questions routed to the cloud get text from nearby pages of the document. On-device requests stay within the current page.
-- Quizzes use structured output: one `Schema` is passed as `responseConstraint` on-device and `responseSchema` in the cloud (`src/ai/quiz.ts`). Every reply is still parsed and validated, and an unusable reply is requested once more.
-- App Check protects the cloud calls: reCAPTCHA Enterprise on the hosted site, the debug provider in development.
+- **Hybrid inference with the mode chosen per request.** `src/ai/client.ts` creates Firebase AI Logic models with the Gemini Developer API backend, each pinned to `InferenceMode.ONLY_ON_DEVICE` (Gemini Nano through Chrome's Prompt API) or `InferenceMode.ONLY_IN_CLOUD`. The router picks one for every request, so the app always knows, and shows, where an answer ran; `response.inferenceSource` confirms it.
+- **One model pair per output format.** Configuration is fixed per model instance, so there is a pair for plain text, quizzes, written exam questions and marking. The structured formats pass one `Schema` as `onDeviceParams.promptOptions.responseConstraint` on-device and as `inCloudParams.generationConfig.responseSchema` in the cloud. Every reply is still parsed and validated (`src/ai/quiz.ts`, `src/ai/examFormat.ts`), and an unusable one is asked for again.
+- **Streaming for timing, answers shown whole.** Requests use `generateContentStream`, which gives time-to-first-token; the answer appears whole when it is ready, with a calm waiting state that says where it is running and for how long.
+- **Ready before the first question.** The on-device model is loaded into memory when the app opens, and a one-off speed check (a real request through Firebase AI Logic) tells the router whether this laptop is quick enough for everyday tasks.
+- **Fails over, never just fails.** A cloud request that can't reach Google (no data, a router with no internet) is re-routed: the laptop answers if it can, otherwise the request is queued. A real refusal, such as an App Check rejection, is shown as an error instead.
+- **App Check protects every cloud call:** reCAPTCHA Enterprise on the hosted site, the debug provider in development.
+
+## Features
+
+**Reading**
+- **PDF reader** with selectable text on the page, a folding page list, and one bar under the page for turning pages, zoom (75% to 250%) and enlarging the page to fill the screen. Pages are drawn at extra density so small print and formulas stay sharp.
+- **Clean text for the AI.** Running headers, footers and page numbers are removed, paragraphs, headings and lists are rebuilt, and symbols that PDFs store in old encodings (which show as empty boxes) are repaired.
+- **Highlight, note, ask.** Mark words on the page in three highlighter colours, add notes to a highlight or the page, or ask about the words straight from the page.
+
+**Studying with AI**, on a ruled sheet beside the page, with Summary, Ask, Quiz and Notes tabs:
+- **Summarise a page** in 3 to 5 bullets you can edit into your own words.
+- **Ask about this page**, or press **Explain** on highlighted words. Calculations come step by step with the reason for each step.
+- **Formulas on their own lines,** typeset with KaTeX (bundled, so it works offline).
+- **Diagrams.** Ask for one, or tick *Add a diagram*, and the answer comes with a labelled drawing. The model draws SVG; the app keeps only drawing elements and shows it as an image, so nothing in it can run.
+- **Quiz me:** 5, 10 or 15 multiple-choice questions, easy to hard, marked like a script with green ticks, red crosses and a circled score.
+
+**Exam mode**
+- A timed exam on a whole lecture note: 20, 40 or 60 questions, multiple choice with an optional written section, a chosen difficulty and time limit.
+- **Past questions:** add a past paper and new questions follow its style and difficulty without copying it.
+- The notes close and a timer runs; answers save as you go, and the paper is handed in when time is up.
+- Multiple choice is marked on the laptop at once; written answers are marked by the AI against a model answer. Results show the grade (A to F), a tick or cross per question, the right answer, a tip for each missed question, and *Explain this more* for a fuller explanation.
+
+**Offline and data**
+- **Offline queue** that survives a reload and sends itself when the internet is back, with *Answer on this laptop now* as an option.
+- **Badge on every answer** and a **data-saved counter.**
+- **Installable, and opens offline** after one visit (service worker). Documents, notes and results stay in the browser (IndexedDB); nothing is uploaded when you open a file.
 
 ## Requirements
 
@@ -87,7 +155,7 @@ Built for the [#BuildHybridAI 2026 hackathon](https://firebasehybridaihackathon.
      ```js
      await LanguageModel.availability({expectedInputs:[{type:'text',languages:['en']}],expectedOutputs:[{type:'text',languages:['en']}]})
      ```
-   - `available` means ready. If it says `downloadable`, click **Download on-device model** in the app. Progress is also visible at `chrome://on-device-internals`.
+   - `available` means ready. If it says `downloadable`, open **Connection details** from the status in the top bar and click **Download the on-device model**. Progress is also visible at `chrome://on-device-internals`.
 
 ## Deploy to Firebase Hosting
 
@@ -126,58 +194,40 @@ The hosted app is a static build (`dist/`) with a service worker, so it opens of
 
 ```
 src/
-  ai/client.ts            Firebase AI Logic models, on-device availability, streaming
-  ai/router.ts            Per-request on-device vs cloud decision
-  ai/routerConfig.ts      Router thresholds
-  ai/difficulty.ts        Simple or hard: judging a question from its wording
-  ai/routeLog.ts          Recent routing decisions
-  ai/queue.ts             Offline queue, saved on the device and sent on reconnect
-  lib/useQueueFlusher.ts  Sends the queue when the browser comes back online
-  ai/deviceSpeed.ts       One-off speed check of the on-device model
-  lib/dataLedger.ts       Data saved and data used, kept on the device
-  lib/useOnDeviceStartup.ts  Model warm-up and the background speed check
-  lib/network.ts          Live connection quality from the browser
-  ai/prompts.ts           Prompts sized for Gemini Nano's on-device limits
-  ai/jobs.ts              AI requests in progress (kept alive across page turns)
-  ai/summaries.ts         Page summaries
-  ai/asks.ts              Questions about a page
-  ai/quiz.ts              Quiz schema, parsing and validation
-  ai/quizzes.ts           Writing and saving page quizzes
-  ai/examFormat.ts        Exam types, schemas for written questions and marking, grades
-  ai/exams.ts             Writing exams in batches, marking, explaining missed questions
-  screens/Exam.tsx        Exam setup, the timed paper, marking and results
-  components/PdfPage.tsx  Rendered page, selectable text layer and highlights
-  components/ReaderBar.tsx    Page turning, zoom and enlarge, in one bar under the page
-  components/controls.tsx     Shared segmented switch and icon buttons
-  components/icons.tsx        Line icons
-  lib/readerPrefs.ts      Zoom and page list choices, remembered on the device
-  components/MarkToolbar.tsx     Highlighter colours, note and ask over a selection
-  components/SummarySection.tsx  Summary on the study sheet, editable
-  components/QuizSection.tsx     Quiz questions, marking and score
-  components/AskSection.tsx      Ask about this page
-  components/NotesSection.tsx    My notes and the page's highlights
-  components/sheet.tsx    Ruled-sheet rows, answer badges, waiting state, Run AI on switch
-  components/SheetTabs.tsx  Summary, Ask, Quiz and Notes tabs on the study sheet
-  lib/sheetTab.ts         The open tab, and what is working or queued behind each one
-  lib/pageText.ts         Header/footer removal and paragraph, heading and list rebuilding
-  lib/symbols.ts          Repairs symbols PDFs store in old encodings (the empty boxes)
-  lib/diagram.ts          Cleans AI-drawn SVG diagrams and turns them into safe images
-  components/RichText.tsx Formulas typeset with KaTeX, powers and bold in model text
-  lib/highlights.ts       Turning a selection into page-relative highlight rectangles
-  lib/runOn.ts            The student's Run AI on choice
-  firebase.ts             Firebase app + App Check
-  lib/pdf.ts              pdf.js loading, per-page text extraction, page and text layer rendering
-  lib/importPdf.ts        Opening a PDF file into the on-device library
-  lib/library.ts          IndexedDB storage: documents, page text, summaries, highlights, notes, answers
-  screens/Library.tsx     Open a PDF, list documents on this device
-  screens/Reader.tsx      Page view, page index and the study sheet
-  screens/Diagnostics.tsx On-device vs cloud connection check
-  index.css               Design tokens and the ruled-sheet styles
+  firebase.ts                  Firebase app and App Check
+  ai/
+    client.ts                  Firebase AI Logic model pairs, on-device availability, streaming
+    router.ts                  Per-request on-device or cloud decision, fail-over, usage
+    routerConfig.ts            Router thresholds
+    difficulty.ts              Simple or hard, judged from a question's wording
+    deviceSpeed.ts             One-off speed check of the on-device model
+    queue.ts                   Offline queue, saved on the device
+    jobs.ts                    AI requests in progress, kept alive across page turns
+    routeLog.ts                Recent routing decisions and their reasons
+    prompts.ts                 Prompts sized for Gemini Nano's on-device limits
+    summaries.ts · asks.ts     Page summaries and questions
+    quiz.ts · quizzes.ts       Quiz schema, validation, writing and saving
+    examFormat.ts · exams.ts   Exam schemas and grades; writing in batches, marking, explaining
+  lib/
+    network.ts                 Connection quality and internet reachability
+    dataLedger.ts              Data saved and data used
+    useOnDeviceStartup.ts      Model warm-up and the background speed check
+    useQueueFlusher.ts         Sends the queue when the internet is back
+    pdf.ts · importPdf.ts      pdf.js loading, text extraction, page rendering
+    pageText.ts · symbols.ts   Clean page text; repair of old PDF symbol encodings
+    diagram.ts                 Cleans AI-drawn SVG and turns it into a safe image
+    library.ts                 IndexedDB storage
+  components/                  Page view, reader bar, study sheet tabs and sections, rich text
+  screens/                     Library, Reader, Exam, Connection details
 ```
 
 ## Tech stack
 
-Vite, React, TypeScript, Tailwind CSS, Firebase JS SDK (`firebase/ai`, App Check), pdf.js, KaTeX. Fonts (Archivo, Literata) are self-hosted from the build, and nothing loads from third-party CDNs.
+Firebase AI Logic (`firebase/ai`, hybrid inference with Gemini Nano and Gemini), Firebase App Check (reCAPTCHA Enterprise), Firebase Hosting, Chrome's Prompt API, React, TypeScript, Vite, Tailwind CSS, pdf.js, KaTeX, Workbox (via vite-plugin-pwa), IndexedDB. Fonts (Archivo, Literata) are self-hosted from the build.
+
+## Built during the hackathon
+
+All code in this repository was written during #BuildHybridAI 2026, starting with the first commit on 15 November 2026. No earlier code was reused.
 
 ## License
 

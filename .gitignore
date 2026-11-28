@@ -36,3 +36,6 @@ npm-debug.log*
 Thumbs.db
 *.suo
 *.sw?
+
+# Devpost submission draft (pasted into Devpost, not part of the app)
+DEVPOST.md
